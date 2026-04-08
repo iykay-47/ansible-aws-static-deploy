@@ -24,7 +24,7 @@ flowchart TD
         B2 --> B4[Attach Internet Gateway]
         B4 --> B5[Configure Route Table\n0.0.0.0/0 and ::/0]
         B5 --> B6[Create Security Group\nSSH 22 / HTTP 80 / HTTPS 443]
-        B6 --> B7[Launch 2 x EC2 t2.micro\nUbuntu 22.04 LTS]
+        B6 --> B7[Launch 1 x EC2 t2.micro\nUbuntu 22.04 LTS]
         B7 --> B8[Add IPs to in-memory\nInventory Group: aws]
         B8 --> B9[Wait for SSH]
     end
@@ -90,7 +90,7 @@ flowchart TD
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/ansible-aws-static-deploy.git
+git clone https://github.com/iykay-47/ansible-aws-static-deploy.git
 cd ansible-aws-static-deploy
 ```
 
@@ -153,8 +153,13 @@ ami_id: ami-0f5fcdfbd140e4ab7           # Ubuntu 22.04 LTS — update if changin
 ```bash
 ansible-playbook deploy.yml
 ```
+![alt text](snapshots/01.png)
+
 
 This runs `aws.yml` then `webserver.yaml` in sequence. On completion, the public IP addresses of both instances are printed to stdout. Open any of them on port 80 to verify the deployment.
+
+![alt text](snapshots/02.png)
+
 
 ### Run playbooks individually
 
@@ -167,13 +172,23 @@ ansible-playbook -i inventory.ini webserver.yaml
 ```
 
 ### Tear down all resources
+First get the instance ids from your aws console or by running the aws script.
+
+If problems inrunning script, remeber to make script executable
+
+```bash
+chmod +x .awsi_info.sh
+```
+
+![alt text](snapshots/04.png)
+![alt text](snapshots/03.png)
 
 ```bash
 ansible-playbook destroy.yml
 ```
 
 Removes instances, security groups, route tables, IGW, subnets, and the VPC — in dependency order.
-
+![alt text](snapshots/05.png)
 ---
 
 ## Configuration Reference
@@ -211,12 +226,8 @@ Any valid `index.html` placed at `/var/www/web/` will be served by Apache on por
 
 ## Notes
 
-- Two EC2 instances (`t2.micro`) are launched by default. Adjust `count` in `aws.yml` to change this.
+- One EC2 instance (`t2.micro`) are launched by default. Adjust `count` in `aws.yml` to change this.
 - `StrictHostKeyChecking` is disabled to allow immediate SSH to new instances. Enable host key verification for production use.
 - Standard AWS EC2 costs apply. Run `destroy.yml` when done to avoid unnecessary charges.
 
 ---
-
-## License
-
-MIT

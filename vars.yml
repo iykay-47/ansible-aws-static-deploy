@@ -28,7 +28,6 @@ public_subnet_cidr: 10.15.0.0/28
 private_subnet_cidr: 10.15.0.16/28
 
 instance_ids:
-  - i-02fe2274f930455ae
-  - i-065e6ce403821f74f
+  - your-instance-id
 
 # ansible_python_interpreter: "/home/ike/ansible-venv/bin/python3"

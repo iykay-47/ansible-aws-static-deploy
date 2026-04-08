@@ -108,7 +108,7 @@
   - name: create ec2_instance
     amazon.aws.ec2_instance:
       name: static
-      count: 2
+      count: 1
       image_id: 'ami-0f5fcdfbd140e4ab7'
       instance_type: t2.micro
       key_name: "{{ access_key }}"

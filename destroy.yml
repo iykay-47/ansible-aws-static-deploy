@@ -24,7 +24,7 @@
 
     register: vpc_info
 
-  # - name: Show info
+  # - name: Show VPC info
   #   ansible.builtin.debug:
   #     msg: "{{ item.vpc_id }}"
   #   loop: "{{ vpc_info.vpcs | list }}"

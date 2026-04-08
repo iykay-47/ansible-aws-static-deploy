@@ -1,0 +1,34 @@
+---
+# Aws config
+
+project_nane: static-aws
+
+region: us-east-2
+
+main_tags:
+  Managed_by: Ansible
+  Environment: Test
+  Stack: webserver
+
+ami_id: ami-0f5fcdfbd140e4ab7
+
+instance_name:
+  - static
+  - wordpress
+
+ports:
+  - 22
+  - 80
+  - 443
+
+access_key: iykay_key
+
+public_subnet_cidr: 10.15.0.0/28
+
+private_subnet_cidr: 10.15.0.16/28
+
+instance_ids:
+  - i-02fe2274f930455ae
+  - i-065e6ce403821f74f
+
+# ansible_python_interpreter: "/home/ike/ansible-venv/bin/python3"

@@ -1,0 +1,26 @@
+Creation STEPS
+- vpc
+- subnet
+- igw
+- route table
+- security groups
+
+Lessons learnt:
+Ensure to set host key checking to no when using dynamically generated host files for ansible.
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+
+Or ensure ssh_key is accepted by local host before runninga playbook that uses the host
+
+e.g
+
+- name: Add SSH key to known_hosts
+  shell: ssh-keyscan -H 18.222.231.133 >> ~/.ssh/known_hosts
+  delegate_to: localhost
+
+Project updates:
+- use ansible_vault for all passwords
+- use baseencode to encode passwords in ansible_vault
+- make all hard-coded variables into reuseable and easy edit variables
+- make roles for each abstraction
+
+- Check aws WAF and cloud front usage

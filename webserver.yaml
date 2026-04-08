@@ -1,0 +1,104 @@
+---
+# Create a webserver with custom index.html
+- name: Practice web server
+  hosts: aws
+  become: true
+  handlers:
+    - name: restart webserver
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
+  # become: yes
+  tasks:
+
+# Update packages (Ubuntu)
+  - name: Update server packages
+    ansible.builtin.apt:
+      state: latest
+      update_cache: yes
+      cache_valid_time: 3600
+
+# Install webserver and dependencies
+  - name: Install Apache and unzip
+    ansible.builtin.apt:
+      name:
+        - apache2
+        - unzip
+        - wget
+      state: latest
+
+# Start and enable webserver
+  - name: Start and enable server
+    ansible.builtin.service:
+      name: apache2
+      state: started
+      enabled: yes
+
+# create webpage dir and set permissions
+  - name: create web dir for website
+    ansible.builtin.file:
+      name: /var/www/web
+      state: directory
+      group: www-data
+      owner: www-data
+      mode: '0775'
+
+# Create file for downloading website
+
+  - name: web dir for temp website
+    ansible.builtin.file:
+      name: /tmp/web
+      state: directory
+      mode: '0755'
+
+# download website *RETRY THIS WITH A GITHUB LINK* to /tmp/* and unzip
+  # - name: download file to /tmp/
+  #   ansible.builtin.get_url:
+  #     dest: /tmp/web/
+  #     url: https://www.tooplate.com/zip-templates/2145_eco_lume.zip
+
+# Copy website to web group
+  - name: unzip
+    ansible.builtin.unarchive:
+      src: https://www.tooplate.com/zip-templates/2145_eco_lume.zip
+      dest: /tmp/web/
+      remote_src: yes
+      mode: '0664'
+
+  - name: Copy files to web dir
+    ansible.builtin.copy:
+      src: /tmp/web/2145_eco_lume/
+      dest: /var/www/web/
+      remote_src: yes
+
+# set firewall rule for  
+  - name: set firewall to allow http and ssh
+    community.general.ufw:
+      state: enabled
+      port: '{{ item }}'
+      log: true
+      rule: allow
+    loop:
+      - '22'
+      - '80'
+
+# change webserver config to point to web dir
+  - name: change apache config
+    ansible.builtin.replace:
+      path: /etc/apache2/sites-available/000-default.conf
+      regexp: '/var/www/html'
+      replace: '/var/www/web'
+    notify: restart webserver
+
+# Remove test website
+  - name: remove test webserver
+    ansible.builtin.file:
+      name: /tmp/web
+      state: absent
+    ignore_errors: yes
+    notify: restart webserver
+
+  - name: check connection
+    ansible.builtin.uri:
+      url: http://127.0.0.1
+      return_content: true

@@ -1,0 +1,148 @@
+---
+- name: provision aws vpc and security groups
+  hosts: localhost
+  gather_facts: false
+  connection: localhost
+  vars_files: vars.yml
+
+  tasks:
+  - name: create vpc
+    amazon.aws.ec2_vpc_net:
+      name: test_vpc
+      region: "{{ region }}"
+      state: present
+      cidr_block: 10.15.0.0/16
+      tags: "{{ main_tags }}"
+    register: test
+
+  # - name: print variables
+  #   ansible.builtin.debug:
+  #     var: test
+
+  - name: create public subnet
+    amazon.aws.ec2_vpc_subnet:
+      region: "{{ region }}"
+      az: "{{ region }}c"
+      cidr: "{{ public_subnet_cidr }}"
+      state: present
+      vpc_id: "{{ test.vpc.id }}"
+      tags: "{{ main_tags }}"
+    register: pub_subnet
+  
+  # - name: print variables
+  #   ansible.builtin.debug:
+  #     var: pub_subnet
+
+  - name: create private_subnet
+    amazon.aws.ec2_vpc_subnet:
+      region: "{{ region }}"
+      az: "{{ region }}c"
+      cidr: "{{ private_subnet_cidr }}"
+      state: present
+      vpc_id: "{{ test.vpc.id }}"
+      tags: "{{ main_tags }}"
+    register: priv_subnet
+
+  # - name: print variables
+  #   ansible.builtin.debug:
+  #     var: priv_subnet
+
+  - name: create internet gateway
+    amazon.aws.ec2_vpc_igw:
+      vpc_id: "{{ test.vpc.id }}"
+      region: "{{ region }}"
+      state: present
+      tags: "{{ main_tags }}"
+    register: gateway
+
+  # - name: print variables
+  #   ansible.builtin.debug:
+  #     var: gateway
+
+  - name: create route
+    amazon.aws.ec2_vpc_route_table:
+      vpc_id: "{{ test.vpc.id }}"
+      region: "{{ region }}"
+      state: present
+      subnets:
+        - "{{ pub_subnet.subnet.id }}"
+      routes:
+        - dest: 0.0.0.0/0
+          gateway_id: "{{ gateway.gateway_id }}"
+        - dest: ::/0
+          gateway_id: "{{ gateway.gateway_id }}"
+      tags: "{{ main_tags }}"
+    register: route_table
+
+  # - name: print variables
+  #   ansible.builtin.debug:
+  #     var: route_table
+
+# Create security groups
+  - name: create security group for new instance
+    amazon.aws.ec2_security_group:
+      vpc_id: "{{ test.vpc.id }}"
+      region: "{{ region }}"
+      rules:
+        - cidr_ip: 0.0.0.0/0
+          ports: "{{ ports }}"
+          proto: "tcp"
+          rule_desc: "allow http, https and ssh"
+
+      rules_egress:
+        - rule_desc: "allow traffic from everywhere"
+          cidr_ip: 0.0.0.0/0
+          proto: all
+          ports: -1
+
+      name: static
+      description: "allow ssh, http and https"
+      tags: "{{ main_tags }}"
+    register: static_sg
+
+  # - name: print variables
+  #   ansible.builtin.debug:
+  #     var: static_sg
+
+# Create instance
+  - name: create ec2_instance
+    amazon.aws.ec2_instance:
+      name: static
+      count: 2
+      image_id: 'ami-0f5fcdfbd140e4ab7'
+      instance_type: t2.micro
+      key_name: "{{ access_key }}"
+      security_group: "{{ static_sg.group_id }}"
+      state: running
+      network_interfaces:
+        - assign_public_ip: true
+      tags:
+        Stack: webserver
+        Managed_by: Ansible
+        Environment: test
+      vpc_subnet_id: "{{ pub_subnet.subnet.id }}"
+      wait: true
+      wait_timeout: 600
+    register: ec2
+
+  - name: List ec2 public addresss
+    ansible.builtin.debug:
+      msg: "{{ item.instance_id }} : {{ item.public_ip_address }}"
+    loop: "{{ ec2.instances | list }}"
+
+# Add instance host to inventory
+  - name: add host
+    ansible.builtin.add_host:
+      host: "{{ item.public_ip_address }}"
+      groups: aws
+      ansible_user: ubuntu
+      ansible_ssh_private_key_file: "~/iykay_key.pem"
+      ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+    loop: "{{ ec2.instances | list }}"
+
+  - name: wait for ssh port to be accessible
+    ansible.builtin.wait_for_connection:
+      delay: 10
+      timeout: 300
+      sleep: 5
+      connect_timeout: 5

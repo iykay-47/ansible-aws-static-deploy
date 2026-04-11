@@ -30,4 +30,4 @@ private_subnet_cidr: 10.15.0.16/28
 instance_ids:
   - your-instance-id
 
-# ansible_python_interpreter: "/home/ike/ansible-venv/bin/python3"
+# ansible_python_interpreter: "/home/<your_user>/ansible-venv/bin/python3"
